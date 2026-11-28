@@ -1,0 +1,21 @@
+import { Analytics } from '@vercel/analytics/next'
+import type { Metadata, Viewport } from 'next'
+import './globals.css'
+
+export const metadata: Metadata = {
+  title: 'Mercato Verde | Spesa online a Sharm El Sheikh',
+  description: 'Prodotti italiani e di qualità consegnati al tuo hotel, appartamento o a casa a Sharm El Sheikh.',
+  icons: { icon: '/icon.svg', apple: '/apple-icon.png' },
+}
+
+export const viewport: Viewport = {
+  colorScheme: 'light',
+  themeColor: '#fffefa',
+  width: 'device-width',
+  initialScale: 1,
+  userScalable: true,
+}
+
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  return <html lang="it"><body className="antialiased">{children}{process.env.NODE_ENV === 'production' && <Analytics />}</body></html>
+}
