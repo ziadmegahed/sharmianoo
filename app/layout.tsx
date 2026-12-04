@@ -3,9 +3,9 @@ import type { Metadata, Viewport } from 'next'
 import './globals.css'
 
 export const metadata: Metadata = {
-  title: 'Mercato Verde | Spesa online a Sharm El Sheikh',
+  title: 'Sharmianoo | Spesa online a Sharm El Sheikh',
   description: 'Prodotti italiani e di qualità consegnati al tuo hotel, appartamento o a casa a Sharm El Sheikh.',
-  icons: { icon: '/icon.svg', apple: '/apple-icon.png' },
+  icons: { icon: '/icon-light-32x32.png?v=2', apple: '/SHARMIANOO.png' },
 }
 
 export const viewport: Viewport = {
