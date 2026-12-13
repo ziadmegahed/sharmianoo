@@ -83,55 +83,55 @@ export function AdminTickets({ supabase }: { supabase: SupabaseClient }) {
     setTickets((current) => current.map((item) => item.id === ticket.id ? { ...item, admin_notes } : item))
   }
 
-  return <section className="mt-6">
+  return <section>
     <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div>
-        <h2 className="font-serif text-2xl text-[#253e30]">Support Tickets</h2>
-        <p className="mt-1 text-xs text-[#77796f]">Ultime 200 richieste di assistenza</p>
+        <h2 className="font-serif text-[26px] font-medium text-ink">Support Tickets</h2>
+        <p className="mt-0.5 text-[13px] text-ink-muted">Ultime 200 richieste di assistenza</p>
       </div>
-      <button onClick={() => void loadTickets()} className="border border-[#d9d9cf] px-3 py-2 text-xs hover:border-[#78907e]">Aggiorna</button>
+      <button onClick={() => void loadTickets()} className="inline-flex h-10 items-center rounded-lg border border-line-strong bg-white px-3.5 text-[14px] font-medium text-ink hover:border-brand hover:text-brand">Aggiorna</button>
     </div>
     <div className="mb-4 grid gap-3 sm:grid-cols-3">
-      <label className="flex flex-col gap-1.5 text-xs text-[#5e6258]">Cerca
-        <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Riferimento, nome o email" className="h-10 border border-[#d9d9cf] bg-white px-3 text-sm outline-none focus:border-[#55715e]" />
+      <label className="flex flex-col gap-1.5 text-[13px] font-medium text-ink-soft">Cerca
+        <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Riferimento, nome o email" className="h-10 rounded-lg border border-line-strong bg-white px-3 text-base font-normal text-ink outline-none focus:border-brand md:text-sm" />
       </label>
-      <label className="flex flex-col gap-1.5 text-xs text-[#5e6258]">Tipo
-        <select value={typeFilter} onChange={(event) => setTypeFilter(event.target.value)} className="h-10 border border-[#d9d9cf] bg-white px-3 text-sm">
+      <label className="flex flex-col gap-1.5 text-[13px] font-medium text-ink-soft">Tipo
+        <select value={typeFilter} onChange={(event) => setTypeFilter(event.target.value)} className="h-10 rounded-lg border border-line-strong bg-white px-3 text-base font-normal text-ink outline-none focus:border-brand md:text-sm">
           <option value="">Tutti</option>
           {REQUEST_TYPES.map((type) => <option key={type} value={type}>{REQUEST_TYPE_LABELS[type]}</option>)}
         </select>
       </label>
-      <label className="flex flex-col gap-1.5 text-xs text-[#5e6258]">Stato
-        <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="h-10 border border-[#d9d9cf] bg-white px-3 text-sm">
+      <label className="flex flex-col gap-1.5 text-[13px] font-medium text-ink-soft">Stato
+        <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="h-10 rounded-lg border border-line-strong bg-white px-3 text-base font-normal text-ink outline-none focus:border-brand md:text-sm">
           <option value="">Tutti</option>
           {TICKET_STATUSES.map((status) => <option key={status} value={status}>{TICKET_STATUS_LABELS[status]}</option>)}
         </select>
       </label>
     </div>
-    {error && <p role="alert" className="mb-4 bg-[#fff4ef] px-4 py-3 text-sm text-[#943c2c]">{error}</p>}
-    {loading ? <p className="text-sm text-[#77796f]">Caricamento…</p> : visible.length ? <div className="grid gap-3">{visible.map((ticket) => <article key={ticket.id} className="border border-[#e5e3d9] bg-[#fffefa] p-4 md:p-5">
+    {error && <p role="alert" className="mb-4 rounded-lg bg-[#fbeee9] px-4 py-3 text-[14px] text-danger">{error}</p>}
+    {loading ? <p className="text-[14px] text-ink-muted">Caricamento…</p> : visible.length ? <div className="grid gap-3">{visible.map((ticket) => <article key={ticket.id} className="rounded-xl border border-line bg-[#fffefa] p-4 md:p-5">
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
         <button type="button" onClick={() => setOpenId(openId === ticket.id ? null : ticket.id)} className="text-left">
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="font-medium">{ticket.reference}</h3>
-            <span className="text-xs text-[#8a8b82]">{new Date(ticket.created_at).toLocaleString('it-IT')}</span>
+            <span className="text-[12px] text-ink-muted">{new Date(ticket.created_at).toLocaleString('it-IT')}</span>
           </div>
           <p className="mt-1 text-sm">{ticket.full_name} · {ticket.subject}</p>
-          <p className="mt-1 text-xs text-[#6d7067]">{REQUEST_TYPE_LABELS[ticket.request_type]} · {ticket.email || '—'} · WhatsApp {ticket.whatsapp || '—'}</p>
+          <p className="mt-1 text-[13px] text-ink-muted">{REQUEST_TYPE_LABELS[ticket.request_type]} · {ticket.email || '—'} · WhatsApp {ticket.whatsapp || '—'}</p>
         </button>
-        <select aria-label={`Stato ${ticket.reference}`} value={ticket.status} onChange={(event) => void updateStatus(ticket, event.target.value as TicketStatus)} className="border border-[#d9d9cf] bg-white px-3 py-2 text-xs">
+        <select aria-label={`Stato ${ticket.reference}`} value={ticket.status} onChange={(event) => void updateStatus(ticket, event.target.value as TicketStatus)} className="h-10 rounded-lg border border-line-strong bg-white px-3 text-[14px] text-ink outline-none focus:border-brand">
           {TICKET_STATUSES.map((status) => <option key={status} value={status}>{TICKET_STATUS_LABELS[status]}</option>)}
         </select>
       </div>
-      {openId === ticket.id && <div className="mt-4 border-t border-[#eeece4] pt-4 text-sm">
-        <p className="whitespace-pre-wrap text-[#30342d]">{ticket.message}</p>
-        {ticket.order_number && <p className="mt-3 text-xs text-[#6d7067]">Ordine: {ticket.order_number}</p>}
-        {ticket.product_name && <p className="mt-2 text-xs text-[#6d7067]">Prodotto: {ticket.product_name}{ticket.brand ? ` · ${ticket.brand}` : ''}{ticket.preferred_size ? ` · ${ticket.preferred_size}` : ''}</p>}
-        <label className="mt-4 flex flex-col gap-1.5 text-xs text-[#5e6258]">Note interne
-          <textarea value={notes[ticket.id] ?? ''} onChange={(event) => setNotes((current) => ({ ...current, [ticket.id]: event.target.value }))} rows={3} className="border border-[#d9d9cf] bg-white px-3 py-2 text-sm outline-none focus:border-[#55715e]" />
+      {openId === ticket.id && <div className="mt-4 border-t border-line pt-4 text-[14px]">
+        <p className="whitespace-pre-wrap text-ink">{ticket.message}</p>
+        {ticket.order_number && <p className="mt-3 text-xs text-ink-muted">Ordine: {ticket.order_number}</p>}
+        {ticket.product_name && <p className="mt-2 text-xs text-ink-muted">Prodotto: {ticket.product_name}{ticket.brand ? ` · ${ticket.brand}` : ''}{ticket.preferred_size ? ` · ${ticket.preferred_size}` : ''}</p>}
+        <label className="mt-4 flex flex-col gap-1.5 text-[13px] font-medium text-ink-soft">Note interne
+          <textarea value={notes[ticket.id] ?? ''} onChange={(event) => setNotes((current) => ({ ...current, [ticket.id]: event.target.value }))} rows={3} className="rounded-lg border border-line-strong bg-white px-3 py-2.5 text-base font-normal text-ink outline-none focus:border-brand md:text-sm" />
         </label>
-        <button disabled={savingId === ticket.id} onClick={() => void saveNotes(ticket)} className="mt-3 bg-[#214635] px-4 py-2 text-xs text-white disabled:opacity-50">{savingId === ticket.id ? 'Salvataggio…' : 'Salva note'}</button>
+        <button disabled={savingId === ticket.id} onClick={() => void saveNotes(ticket)} className="mt-3 inline-flex h-10 items-center rounded-lg bg-brand px-4 text-[14px] font-medium text-white hover:bg-brand-strong disabled:opacity-50">{savingId === ticket.id ? 'Salvataggio…' : 'Salva note'}</button>
       </div>}
-    </article>)}</div> : <p className="border border-[#e5e3d9] bg-[#fffefa] px-5 py-12 text-center text-sm text-[#77796f]">Nessun ticket corrisponde alla ricerca.</p>}
+    </article>)}</div> : <p className="rounded-xl border border-dashed border-line-strong bg-[#fffefa] px-5 py-14 text-center text-[14px] text-ink-muted">Nessun ticket corrisponde alla ricerca.</p>}
   </section>
 }

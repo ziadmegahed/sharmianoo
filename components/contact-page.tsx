@@ -1,7 +1,6 @@
 'use client'
 
-import Image from 'next/image'
-import Link from 'next/link'
+import { SiteFooter, SiteHeader } from '@/components/site-chrome'
 import { FormEvent, useEffect, useState } from 'react'
 import { supportEmail, supportMailto, supportWhatsAppLabel, supportWhatsAppUrl } from '@/lib/support-contact'
 import { REQUEST_TYPES, REQUEST_TYPE_LABELS, type RequestType } from '@/lib/support-tickets'
@@ -77,7 +76,11 @@ type ContactCopy = {
   }
 }
 
-const inputClass = 'h-11 border border-[#d9d9cf] bg-white px-3 text-sm text-[#30342d] outline-none focus:border-[#55715e]'
+const inputClass = 'h-12 rounded-lg border border-line-strong bg-white px-3 text-base font-normal text-ink outline-none transition-colors focus:border-brand aria-[invalid=true]:border-danger md:h-11 md:text-sm'
+const textareaClass = 'rounded-lg border border-line-strong bg-white px-3 py-2.5 text-base font-normal text-ink outline-none transition-colors focus:border-brand md:text-sm'
+const labelClass = 'flex flex-col gap-1.5 text-[13px] font-medium text-ink-soft'
+const errorClass = 'text-[12px] font-normal text-danger'
+const primaryButtonClass = 'h-12 rounded-lg bg-brand px-5 text-[15px] font-medium text-white transition-colors hover:bg-brand-strong disabled:opacity-50'
 
 const copy: Record<WebsiteLanguage, ContactCopy> = {
   it: {
@@ -264,61 +267,54 @@ export function ContactPage() {
     if (isWebsiteLanguage(storedLanguage)) setLanguage(storedLanguage)
   }, [])
 
-  return <main lang={language} className="min-h-screen bg-[#fffefa] text-[#20241f]">
-    <div className="bg-[#214635] px-4 py-2 text-center text-xs tracking-wide text-white">{t.delivery}</div>
-    <header className="border-b border-[#e8e6dd] bg-[#fffefa]">
-      <div className="mx-auto flex h-[76px] max-w-[1240px] items-center justify-between px-5 lg:px-8">
-        <Link href="/" aria-label="Sharmianoo home" className="flex items-center gap-3">
-          <Image src="/SHARMIANOO.png" alt="" width={64} height={64} priority className="size-14 shrink-0 object-contain"/>
-          <span><span className="block font-serif text-[21px] font-semibold leading-none tracking-[-.04em]">Sharmianoo</span><span className="mt-1 block text-[9px] uppercase tracking-[.22em] text-[#77796f]">Sharm El Sheikh</span></span>
-        </Link>
-        <nav className="hidden items-center gap-8 text-[13px] text-[#44483f] md:flex" aria-label={t.navigation}>
-          <Link className="hover:text-[#214635]" href="/">{t.home}</Link>
-          <Link className="hover:text-[#214635]" href="/#shop">{t.shop}</Link>
-          <Link className="hover:text-[#214635]" href="/#categories">{t.categories}</Link>
-          <Link className="text-[#214635]" href="/contact">{t.contact}</Link>
-        </nav>
+  const changeLanguage = (nextLanguage: WebsiteLanguage) => {
+    setLanguage(nextLanguage)
+    window.localStorage.setItem(WEBSITE_LANGUAGE_STORAGE_KEY, nextLanguage)
+  }
+
+  return <main lang={language} className="min-h-screen bg-[#fffefa] text-ink">
+    <SiteHeader language={language} onLanguageChange={changeLanguage} active="contact" />
+
+    <div className="mx-auto max-w-[1080px] px-4 py-10 sm:px-5 md:px-8 md:py-16">
+      <div className="max-w-[620px]">
+        <p className="text-[12px] font-medium uppercase tracking-[.14em] text-brand">{t.assistance}</p>
+        <h1 className="mt-3 font-serif text-[34px] font-medium leading-tight tracking-[-.01em] text-ink md:text-[42px]">{t.title}</h1>
+        <p className="mt-4 text-[16px] leading-7 text-ink-soft">{t.description}</p>
       </div>
-      <nav className="flex items-center justify-center gap-7 border-t border-[#eeeae0] py-3 text-[12px] text-[#565a50] md:hidden" aria-label={t.navigation}>
-        <Link href="/">{t.home}</Link>
-        <Link href="/#shop">{t.shop}</Link>
-        <Link href="/#categories">{t.categories}</Link>
-        <Link className="text-[#214635]" href="/contact">{t.contact}</Link>
-      </nav>
-    </header>
 
-    <div className="mx-auto max-w-[760px] px-5 py-12 md:px-8 md:py-16">
-      <p className="text-[11px] font-medium uppercase tracking-[.15em] text-[#55715e]">{t.assistance}</p>
-      <h1 className="mt-3 font-serif text-4xl text-[#253e30] md:text-5xl">{t.title}</h1>
-      <p className="mt-4 max-w-[560px] text-sm leading-7 text-[#5e6258]">{t.description}</p>
+      <div className="mt-10 grid items-start gap-6 lg:grid-cols-[1fr_340px]">
+        <section className="rounded-2xl border border-line bg-white p-5 sm:p-8">
+          <h2 className="font-serif text-[24px] font-medium text-ink">{t.ticketTitle}</h2>
+          <p className="mt-2 text-[14px] leading-6 text-ink-muted">{t.ticketDescription}</p>
+          <TicketForm language={language} />
+        </section>
 
-      <section className="mt-12 border border-[#e5e3d9] bg-[#fffefa] p-5 sm:p-7">
-        <h2 className="font-serif text-2xl text-[#253e30]">{t.ticketTitle}</h2>
-        <p className="mt-2 text-sm leading-6 text-[#77796f]">{t.ticketDescription}</p>
-        <TicketForm language={language} />
-      </section>
+        <div className="grid gap-6">
+          <section className="rounded-2xl bg-paper p-5 sm:p-7">
+            <h2 className="font-serif text-[22px] font-medium text-ink">{t.directTitle}</h2>
+            <p className="mt-2 text-[14px] leading-6 text-ink-muted">{t.directDescription}</p>
+            <div className="mt-5 grid gap-3">
+              <a href={supportWhatsAppUrl()} target="_blank" rel="noreferrer" className="flex flex-col rounded-xl border border-line bg-white px-4 py-3.5 transition-colors hover:border-brand">
+                <span className="text-[11px] font-medium uppercase tracking-[.12em] text-ink-muted">WhatsApp</span>
+                <span className="mt-1 text-[15px] font-medium text-brand">{supportWhatsAppLabel()}</span>
+              </a>
+              <a href={supportMailto(language === 'it' ? 'Assistenza Sharmianoo' : 'Sharmianoo Support')} className="flex flex-col rounded-xl border border-line bg-white px-4 py-3.5 transition-colors hover:border-brand">
+                <span className="text-[11px] font-medium uppercase tracking-[.12em] text-ink-muted">Email</span>
+                <span className="mt-1 break-all text-[15px] font-medium text-brand">{supportEmail()}</span>
+              </a>
+            </div>
+          </section>
 
-      <section className="mt-8 border border-[#e5e3d9] p-5 sm:p-7">
-        <h2 className="font-serif text-2xl text-[#253e30]">{t.directTitle}</h2>
-        <p className="mt-2 text-sm leading-6 text-[#77796f]">{t.directDescription}</p>
-        <div className="mt-5 grid gap-3 sm:grid-cols-2">
-          <a href={supportWhatsAppUrl()} target="_blank" rel="noreferrer" className="flex flex-col border border-[#d9d9cf] bg-[#f8f7f2] px-4 py-4 text-sm hover:border-[#78907e]">
-            <span className="text-xs uppercase tracking-[.12em] text-[#738071]">WhatsApp</span>
-            <span className="mt-2 font-medium text-[#214635]">{supportWhatsAppLabel()}</span>
-          </a>
-          <a href={supportMailto(language === 'it' ? 'Assistenza Sharmianoo' : 'Sharmianoo Support')} className="flex flex-col border border-[#d9d9cf] bg-[#f8f7f2] px-4 py-4 text-sm hover:border-[#78907e]">
-            <span className="text-xs uppercase tracking-[.12em] text-[#738071]">Email</span>
-            <span className="mt-2 font-medium text-[#214635]">{supportEmail()}</span>
-          </a>
+          <section className="rounded-2xl border border-line bg-white p-5 sm:p-7">
+            <h2 className="font-serif text-[22px] font-medium text-ink">{t.suggestionTitle}</h2>
+            <p className="mt-2 text-[14px] leading-6 text-ink-muted">{t.suggestionDescription}</p>
+            <SuggestionForm language={language} />
+          </section>
         </div>
-      </section>
-
-      <section className="mt-8 border border-[#e5e3d9] p-5 sm:p-7">
-        <h2 className="font-serif text-2xl text-[#253e30]">{t.suggestionTitle}</h2>
-        <p className="mt-2 text-sm leading-6 text-[#77796f]">{t.suggestionDescription}</p>
-        <SuggestionForm language={language} />
-      </section>
+      </div>
     </div>
+
+    <SiteFooter language={language} />
   </main>
 }
 
@@ -385,21 +381,21 @@ function TicketForm({ language }: { language: WebsiteLanguage }) {
     <Field label={t.ticket.fullName} name="fullName" autoComplete="name" required error={fields.fullName} />
     <Field label={t.ticket.email} name="email" type="email" autoComplete="email" required error={fields.email} />
     <Field label={t.ticket.whatsapp} name="whatsapp" type="tel" autoComplete="tel" required error={fields.whatsapp} />
-    <label className="flex flex-col gap-1.5 text-xs text-[#5e6258]">{t.ticket.requestType}
+    <label className={labelClass}>{t.ticket.requestType}
       <select value={requestType} onChange={(event) => setRequestType(event.target.value as RequestType | '')} required className={inputClass}>
         <option value="">{t.ticket.chooseRequestType}</option>
         {REQUEST_TYPES.map((type) => <option key={type} value={type}>{requestTypeLabels[language][type]}</option>)}
       </select>
-      {fields.requestType && <span className="text-red-700">{fields.requestType}</span>}
+      {fields.requestType && <span className={errorClass}>{fields.requestType}</span>}
     </label>
     <Field label={t.ticket.orderNumber} name="orderNumber" error={fields.orderNumber} />
     <Field label={t.ticket.subject} name="subject" required error={fields.subject} />
-    <label className="flex flex-col gap-1.5 text-xs text-[#5e6258]">{t.ticket.message}
-      <textarea name="message" required rows={5} className="border border-[#d9d9cf] bg-white px-3 py-2 text-sm text-[#30342d] outline-none focus:border-[#55715e]" />
-      {fields.message && <span className="text-red-700">{fields.message}</span>}
+    <label className={labelClass}>{t.ticket.message}
+      <textarea name="message" required rows={5} className={textareaClass} />
+      {fields.message && <span className={errorClass}>{fields.message}</span>}
     </label>
-    {error && <p role="alert" className="bg-[#fff4ef] px-4 py-3 text-sm text-[#943c2c]">{error}</p>}
-    <button disabled={submitting} className="bg-[#214635] px-4 py-3 text-sm font-medium text-white hover:bg-[#173727] disabled:opacity-50">{submitting ? t.ticket.submitting : t.ticket.submit}</button>
+    {error && <p role="alert" className="rounded-lg bg-[#fbeee9] px-4 py-3 text-[14px] text-danger">{error}</p>}
+    <button disabled={submitting} className={primaryButtonClass}>{submitting ? t.ticket.submitting : t.ticket.submit}</button>
   </form>
 }
 
@@ -462,34 +458,34 @@ function SuggestionForm({ language }: { language: WebsiteLanguage }) {
     <Honeypot label={t.website} value={website} onChange={setWebsite} />
     <Field label={t.suggestion.productName} name="productName" required error={fields.productName} />
     <Field label={t.suggestion.brand} name="brand" />
-    <label className="flex flex-col gap-1.5 text-xs text-[#5e6258]">{t.suggestion.description}
-      <textarea name="productDescription" rows={3} className="border border-[#d9d9cf] bg-white px-3 py-2 text-sm outline-none focus:border-[#55715e]" />
+    <label className={labelClass}>{t.suggestion.description}
+      <textarea name="productDescription" rows={3} className={textareaClass} />
     </label>
     <Field label={t.suggestion.preferredSize} name="preferredSize" />
     <Field label={t.suggestion.fullName} name="fullName" autoComplete="name" required error={fields.fullName} />
     <Field label={t.suggestion.contact} name="contact" autoComplete="tel" required error={fields.contact} />
-    {error && <p role="alert" className="bg-[#fff4ef] px-4 py-3 text-sm text-[#943c2c]">{error}</p>}
-    <button disabled={submitting} className="bg-[#214635] px-4 py-3 text-sm font-medium text-white hover:bg-[#173727] disabled:opacity-50">{submitting ? t.suggestion.submitting : t.suggestion.submit}</button>
+    {error && <p role="alert" className="rounded-lg bg-[#fbeee9] px-4 py-3 text-[14px] text-danger">{error}</p>}
+    <button disabled={submitting} className={primaryButtonClass}>{submitting ? t.suggestion.submitting : t.suggestion.submit}</button>
   </form>
 }
 
 function SuccessNotice({ language, reference, whatsappUrl, saved, notificationSent, onReset }: { language: WebsiteLanguage; reference: string; whatsappUrl: string; saved: boolean; notificationSent: boolean; onReset: () => void }) {
   const t = copy[language].success
-  return <div className="mt-6 border border-[#d7e3d8] bg-[#f4f8f4] px-4 py-5" role="status">
-    <p className="text-sm text-[#253e30]">{saved ? t.saved : t.prepared} {t.reference} <strong>{reference}</strong>.</p>
-    <p className="mt-2 text-sm leading-6 text-[#5e6258]">{t.handoff}</p>
-    {saved && !notificationSent && <p className="mt-3 text-sm text-red-700">{t.emailFailure}</p>}
+  return <div className="mt-6 rounded-xl bg-sage px-4 py-5" role="status">
+    <p className="text-[15px] text-ink">{saved ? t.saved : t.prepared} {t.reference} <strong>{reference}</strong>.</p>
+    <p className="mt-2 text-[14px] leading-6 text-ink-soft">{t.handoff}</p>
+    {saved && !notificationSent && <p className="mt-3 text-[14px] text-danger">{t.emailFailure}</p>}
     <div className="mt-4 flex flex-wrap gap-3">
-      <a href={whatsappUrl} target="_blank" rel="noreferrer" className="bg-[#214635] px-4 py-2.5 text-sm text-white">{t.openWhatsApp}</a>
-      <button type="button" onClick={onReset} className="border border-[#d9d9cf] px-4 py-2.5 text-sm">{t.newRequest}</button>
+      <a href={whatsappUrl} target="_blank" rel="noreferrer" className="inline-flex h-11 items-center rounded-lg bg-brand px-4 text-[14px] font-medium text-white hover:bg-brand-strong">{t.openWhatsApp}</a>
+      <button type="button" onClick={onReset} className="inline-flex h-11 items-center rounded-lg border border-line-strong bg-white px-4 text-[14px] font-medium text-ink hover:border-brand">{t.newRequest}</button>
     </div>
   </div>
 }
 
 function Field({ label, name, type = 'text', required = false, autoComplete, error }: { label: string; name: string; type?: string; required?: boolean; autoComplete?: string; error?: string }) {
-  return <label className="flex flex-col gap-1.5 text-xs text-[#5e6258]">{label}
+  return <label className={labelClass}>{label}
     <input name={name} type={type} required={required} autoComplete={autoComplete} aria-invalid={Boolean(error)} className={inputClass} />
-    {error && <span className="text-red-700">{error}</span>}
+    {error && <span className={errorClass}>{error}</span>}
   </label>
 }
 

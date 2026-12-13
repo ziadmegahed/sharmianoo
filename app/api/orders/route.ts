@@ -4,6 +4,7 @@ import { logGmailNotificationFailure, logGmailNotificationSent, sendGmailNotific
 import { allowRequest } from '@/lib/rate-limit'
 import { cleanMultiline, cleanText, isEmail } from '@/lib/support-tickets'
 import { FIXED_DELIVERY_FEE_EUR, FIXED_DELIVERY_ZONE_ID, FIXED_DELIVERY_ZONE_NAME } from '@/lib/delivery'
+import { classifyOrderDatabaseError, validateCheckout, type CheckoutFieldErrors, type CheckoutOrderErrorCode } from '@/lib/checkout-validation'
 
 export const runtime = 'nodejs'
 
@@ -46,6 +47,10 @@ function clientIp(request: NextRequest) {
   return forwarded || request.headers.get('x-real-ip') || 'unknown'
 }
 
+function orderError(code: CheckoutOrderErrorCode, error: string, status: number, fields?: CheckoutFieldErrors) {
+  return NextResponse.json({ error, code, ...(fields ? { fields } : {}) }, { status, headers: { 'Cache-Control': 'no-store' } })
+}
+
 function formatPrice(amount: number) {
   return new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' }).format(amount)
 }
@@ -55,10 +60,25 @@ export async function POST(request: NextRequest) {
   try {
     body = await request.json()
   } catch {
-    return NextResponse.json({ error: 'Invalid request.' }, { status: 400 })
+    return orderError('invalid_request', 'Invalid request.', 400)
   }
-  if (!isRecord(body)) return NextResponse.json({ error: 'Invalid request.' }, { status: 400 })
-  if (cleanText(body.website, 200)) return NextResponse.json({ error: 'Invalid request.' }, { status: 400 })
+  if (!isRecord(body)) return orderError('invalid_request', 'Invalid request.', 400)
+  if (cleanText(body.website, 200)) return orderError('invalid_request', 'Invalid request.', 400)
+
+  // Field-level validation (same rules as the checkout form) on the raw values, before any truncation.
+  const fieldErrors = validateCheckout({
+    customerName: body.customerName,
+    customerEmail: body.customerEmail,
+    phone: body.phone,
+    whatsapp: body.whatsapp,
+    accommodation: body.accommodation,
+    roomNumber: body.roomNumber,
+    deliveryAddress: body.deliveryAddress,
+    deliveryInstructions: body.deliveryInstructions,
+  })
+  if (Object.keys(fieldErrors).length) {
+    return orderError('invalid_fields', 'Please correct the highlighted order details.', 400, fieldErrors)
+  }
 
   const checkoutKey = cleanText(body.checkoutKey, 36)
   const customerName = cleanText(body.customerName, 120)
@@ -72,36 +92,30 @@ export async function POST(request: NextRequest) {
   const deliveryInstructions = cleanMultiline(body.deliveryInstructions, 1000)
   const items = body.items
 
-  if (
-    !/^[0-9a-f-]{36}$/i.test(checkoutKey)
-    || customerName.length < 2
-    || (customerEmail !== '' && !isEmail(customerEmail))
-    || !whatsapp
-    || !accommodation
-    || !deliveryAddress
-    || !Array.isArray(items)
-    || items.length === 0
-    || items.length > 50
-  ) {
-    return NextResponse.json({ error: 'Please check the required order details.' }, { status: 400 })
+  if (!/^[0-9a-f-]{36}$/i.test(checkoutKey)) return orderError('invalid_request', 'Invalid checkout session.', 400)
+  // Defence in depth: these are already guaranteed by validateCheckout above.
+  if (customerName.length < 2 || (customerEmail !== '' && !isEmail(customerEmail)) || !whatsapp || !accommodation || !deliveryAddress) {
+    return orderError('invalid_fields', 'Please correct the highlighted order details.', 400)
   }
+  if (!Array.isArray(items) || items.length === 0) return orderError('empty_cart', 'Your basket is empty.', 400)
+  if (items.length > 50) return orderError('invalid_items', 'Invalid order items.', 400)
 
   if (mapLink) {
     let parsedMapLink: URL
     try {
       parsedMapLink = new URL(mapLink)
     } catch {
-      return NextResponse.json({ error: 'Please provide a valid delivery map link.' }, { status: 400 })
+      return orderError('invalid_request', 'Please provide a valid delivery map link.', 400)
     }
     if (parsedMapLink.protocol !== 'https:' && parsedMapLink.protocol !== 'http:') {
-      return NextResponse.json({ error: 'Please provide a valid delivery map link.' }, { status: 400 })
+      return orderError('invalid_request', 'Please provide a valid delivery map link.', 400)
     }
   }
 
   const orderItems: OrderItem[] = []
   for (const item of items) {
     if (!isRecord(item) || !Array.isArray(item.options) || !Array.isArray(item.optionIds) || item.options.length > 10 || item.optionIds.length > 10) {
-      return NextResponse.json({ error: 'Invalid order items.' }, { status: 400 })
+      return orderError('invalid_items', 'Invalid order items.', 400)
     }
     const productId = cleanText(item.productId, 80)
     const productName = cleanText(item.productName, 160)
@@ -122,7 +136,7 @@ export async function POST(request: NextRequest) {
       || options.some((option) => !option)
       || optionIds.some((optionId) => !optionId)
     ) {
-      return NextResponse.json({ error: 'Invalid order items.' }, { status: 400 })
+      return orderError('invalid_items', 'Invalid order items.', 400)
     }
     orderItems.push({ productId, productName, quantity, unitPrice, options, optionIds })
   }
@@ -132,13 +146,13 @@ export async function POST(request: NextRequest) {
 
   const ip = clientIp(request)
   if (!allowRequest(`order:${ip}`, 20)) {
-    return NextResponse.json({ error: 'Too many order attempts. Please try again later.' }, { status: 429 })
+    return orderError('rate_limited', 'Too many order attempts. Please try again later.', 429)
   }
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
   if (!supabaseUrl || !anonKey) {
-    return NextResponse.json({ error: 'Order submission is not configured.' }, { status: 503 })
+    return orderError('not_configured', 'Order submission is not configured.', 503)
   }
 
   const supabase = createSupabaseClient(supabaseUrl, anonKey, { auth: { autoRefreshToken: false, persistSession: false } })
@@ -164,7 +178,12 @@ export async function POST(request: NextRequest) {
       code: error?.code ?? 'empty response',
       ...(process.env.NODE_ENV === 'development' && error ? { message: error.message } : {}),
     })
-    return NextResponse.json({ error: 'Could not place the order. Please try again.' }, { status: 500 })
+    // Translate the database's reason (e.g. stock) into a code the checkout can explain; never expose the raw text.
+    const classified = error?.message ? classifyOrderDatabaseError(error.message) : { code: 'order_failed' as const }
+    if (classified.code === 'out_of_stock') return orderError('out_of_stock', 'Some items are no longer available in the requested quantity.', 409)
+    if (classified.code === 'invalid_items') return orderError('invalid_items', 'Invalid order items.', 400)
+    if (classified.code === 'invalid_fields') return orderError('invalid_fields', 'Please correct the highlighted order details.', 400, classified.fields)
+    return orderError('order_failed', 'Could not place the order. Please try again.', 500)
   }
   const orderReference = getOrderReference(data)
 
